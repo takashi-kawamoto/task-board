@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Discussion Board</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --panel: #ffffff;
+      --text: #101225;
+      --muted: #7f8391;
+      --border: #e8e9ef;
+      --primary: #5753d9;
+      --primary-soft: #eef0ff;
+      --todo: #55708f;
+      --doing: #c94c61;
+      --done: #a66a0b;
+      --shadow-sm: 0 1px 2px rgba(18, 24, 40, .04);
+      --shadow-md: 0 8px 24px rgba(18, 24, 40, .06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { background: var(--bg); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: Inter, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+      font-feature-settings: "palt" 1;
+      letter-spacing: .01em;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .sitebar {
+      height: 68px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: rgba(255,255,255,.94);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .brand-name { font-size: 18px; }
+    .brand-team {
+      color: #343393;
+      font-size: 13px;
+      letter-spacing: .12em;
+    }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .btn {
+      min-height: 40px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: #202230;
+      box-shadow: var(--shadow-sm);
+      font-weight: 700;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(18,24,40,.08); background:#fafaff; }
+    .btn.primary { background:#e53935; color:#fff; border-color:#e53935; }
+    .btn.primary:hover { background:#d32f2f; border-color:#d32f2f; color:#fff; }
+    .btn.danger { color:#4f535f; }
+    .btn.small { min-height:34px; padding:7px 11px; font-size:13px; }
+
+    .prompt-strip {
+      margin: 28px 24px 0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: linear-gradient(90deg, #f2f1ff 0%, #eafcff 100%);
+      border: 1px solid #e5e8f6;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .prompt-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 86px;
+      padding: 7px 14px;
+      color: #fff;
+      background: linear-gradient(135deg,#6258dd,#5b75ec);
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+
+    .app { padding: 34px 24px 28px; max-width: 1800px; margin: 0 auto; }
+
+    .dashboard-hero {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      gap: 32px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 38px);
+      line-height: 1.25;
+      font-weight: 850;
+      letter-spacing: -.025em;
+      outline: none;
+    }
+
+    .title-wrap p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .stats { display:grid; grid-template-columns:repeat(3, minmax(104px,1fr)); gap:12px; }
+    .stat-card {
+      min-width: 112px;
+      padding: 18px 20px;
+      background:#fff;
+      border:1px solid #f0f0f4;
+      border-radius:10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-label { color:#7c7f89; font-size:12px; font-weight:700; }
+    .stat-value { margin-top:5px; font-size:27px; line-height:1; font-weight:850; }
+
+    .member-panel {
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:10px;
+    }
+    .member-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .member-row strong { margin-right:4px; }
+    .member-chip {
+      display:inline-flex; align-items:center; gap:7px;
+      padding:6px 10px; background:#f6f7fb; border:1px solid #eceef4; border-radius:999px; font-size:13px;
+    }
+    .avatar { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:800; font-size:11px; flex:0 0 auto; }
+    .remove-member { border:0; background:transparent; color:#9a9dab; padding:0 2px; font-size:16px; }
+    .member-add { display:inline-flex; gap:6px; }
+    .member-add input { min-width:150px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:#fff; }
+
+    .board {
+      display:grid;
+      grid-template-columns:repeat(3, minmax(280px,1fr));
+      gap:16px;
+      align-items:start;
+    }
+
+    .column {
+      min-height:570px;
+      padding:16px;
+      background:#f1f4f9;
+      border:1px solid #e8ebf0;
+      border-radius:10px;
+      box-shadow:none;
+      transition:outline .15s, background .15s;
+    }
+    .column[data-status="doing"] { background:#fff3f4; }
+    .column[data-status="done"] { background:#fffbea; }
+    .column.drag-over { outline:3px solid rgba(87,83,217,.25); background:#eef0ff; }
+
+    .column-header {
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      margin-bottom:12px; padding:4px 4px 14px; border-bottom:1px solid rgba(80,86,100,.12);
+    }
+    .column-title { display:flex; align-items:center; gap:9px; font-size:16px; font-weight:850; }
+    .status-dot { width:8px; height:8px; border-radius:50%; }
+    .count { min-width:24px; text-align:center; border-radius:999px; background:rgba(255,255,255,.78); padding:3px 8px; font-size:12px; color:#6f7380; }
+
+    .task-list { display:flex; flex-direction:column; gap:10px; min-height:450px; }
+    .task {
+      background:#fff;
+      border:1px solid #eceef2;
+      border-left:0;
+      border-radius:9px;
+      padding:16px;
+      box-shadow:0 5px 14px rgba(27,34,48,.055);
+      transition:transform .15s ease, box-shadow .15s ease;
+      position:relative; overflow:hidden; user-select:none;
+    }
+    .task:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(27,34,48,.09); }
+    .task.dragging { opacity:.45; }
+    .task-title { margin:0 0 8px; font-size:16px; font-weight:850; line-height:1.45; word-break:break-word; }
+    .task-note { margin:0 0 12px; color:#7d818c; font-size:13px; line-height:1.65; white-space:pre-wrap; word-break:break-word; }
+    .task-footer { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+    .assignee { display:inline-flex; align-items:center; gap:7px; min-width:0; font-size:12px; color:#6f7380; }
+    .assignee-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:125px; }
+    .task-actions { display:flex; gap:4px; opacity:.55; }
+    .task:hover .task-actions { opacity:1; }
+    .icon-btn { border:0; background:transparent; color:#8a8e98; padding:5px 7px; border-radius:6px; font-size:12px; }
+    .icon-btn:hover { background:#f0f1f5; color:#202230; }
+    .empty { color:#9a9daa; text-align:center; padding:30px 10px; border:1px dashed #cfd4de; border-radius:8px; font-size:13px; background:rgba(255,255,255,.45); }
+
+    dialog { width:min(520px,calc(100vw - 28px)); border:0; border-radius:12px; padding:0; box-shadow:0 24px 80px rgba(0,0,0,.24); }
+    dialog::backdrop { background:rgba(15,23,42,.55); }
+    .dialog-body { padding:22px; }
+    .dialog-body h2 { margin:0 0 18px; font-size:22px; }
+    .field { margin-bottom:14px; }
+    .field label { display:block; font-size:13px; font-weight:800; margin-bottom:6px; }
+    .field input,.field textarea,.field select { width:100%; border:1px solid var(--border); border-radius:8px; padding:10px 11px; background:#fff; color:var(--text); }
+    .field textarea { min-height:92px; resize:vertical; }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+    .hint { margin-top:12px; color:#9296a1; font-size:12px; text-align:right; }
+    .toast { position:fixed; right:18px; bottom:18px; max-width:360px; background:#111827; color:#fff; padding:11px 14px; border-radius:8px; opacity:0; pointer-events:none; transform:translateY(8px); transition:.2s ease; z-index:20; }
+    .toast.show { opacity:1; transform:translateY(0); }
+
+    @media (max-width:1100px) { .dashboard-hero{grid-template-columns:1fr;} .stats{grid-template-columns:repeat(3,1fr);} }
+    @media (max-width:900px) { .sitebar{height:auto;padding:14px 16px;align-items:flex-start;} .toolbar{gap:6px;} .prompt-strip{margin:16px 16px 0;} .app{padding:24px 16px;} .board{grid-template-columns:1fr;} .column{min-height:360px;} .task-list{min-height:220px;} }
+    @media (max-width:640px) { .sitebar{flex-direction:column;} .toolbar{width:100%;justify-content:flex-start;} .btn{padding:8px 10px;font-size:12px;} .prompt-strip{align-items:flex-start;flex-direction:column;gap:10px;} .stats{grid-template-columns:repeat(2,1fr);} }
+    @media print { .sitebar,.prompt-strip,.member-add,.task-actions,.hint{display:none!important;} body{background:#fff;} .app{padding:0;} .column{break-inside:avoid;min-height:auto;} .board{grid-template-columns:repeat(3,1fr);} }
+  </style>
+</head>
+<body>
+  <header class="sitebar">
+    <div class="brand">
+      <span class="brand-name">📁 タスクボード</span>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="addTaskBtn" type="button">＋ タスクを追加</button>
+      <button class="btn" id="exportBtn" type="button">JSON 書き出し</button>
+      <button class="btn" id="importBtn" type="button">JSON 読み込み</button>
+      <button class="btn danger" id="resetBtn" type="button">↻ リセット</button>
+      <input id="importFile" type="file" accept="application/json" hidden />
+    </div>
+  </header>
+  <main class="app">
+    <section class="dashboard-hero">
+      <div class="title-wrap">
+        <h1 contenteditable="true" id="boardTitle" spellcheck="false">🗣 タスクボード</h1>
+      </div>
+      <div class="stats" aria-label="タスクサマリー">
+        <div class="stat-card"><div class="stat-label">未着手</div><div class="stat-value" id="statTodo">0</div></div>
+        <div class="stat-card"><div class="stat-label">対応中</div><div class="stat-value" id="statDoing">0</div></div>
+        <div class="stat-card"><div class="stat-label">完了</div><div class="stat-value" id="statDone">0</div></div>
+      </div>
+    </section>
+
+    <section class="member-panel" aria-label="チームメンバー">
+      <div class="member-row" id="memberRow">
+        <strong>メンバー</strong>
+        <div class="member-add">
+          <input id="memberNameInput" type="text" maxlength="20" placeholder="名前を追加" />
+          <button class="btn small" id="addMemberBtn" type="button">追加</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="board" id="board" aria-label="看板ボード">
+      <section class="column" data-status="todo">
+        <div class="column-header"><div class="column-title"><span class="status-dot" style="background:var(--todo)"></span>📥 未着手</div><span class="count" data-count="todo">0</span></div>
+        <div class="task-list" data-list="todo"></div>
+      </section>
+      <section class="column" data-status="doing">
+        <div class="column-header"><div class="column-title"><span class="status-dot" style="background:var(--doing)"></span>🔥 着手中</div><span class="count" data-count="doing">0</span></div>
+        <div class="task-list" data-list="doing"></div>
+      </section>
+      <section class="column" data-status="done">
+        <div class="column-header"><div class="column-title"><span class="status-dot" style="background:var(--done)"></span>⏩ 完了</div><span class="count" data-count="done">0</span></div>
+        <div class="task-list" data-list="done"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="taskDialog">
+    <div class="dialog-body">
+      <h2 id="dialogTitle">タスク追加</h2>
+      <div class="field"><label for="taskTitleInput">タスク名</label><input id="taskTitleInput" type="text" maxlength="100" placeholder="例：障害対応手順を確認する" /></div>
+      <div class="field"><label for="taskNoteInput">メモ</label><textarea id="taskNoteInput" maxlength="500" placeholder="背景、困りごと、次のアクションなど"></textarea></div>
+      <div class="field"><label for="taskAssigneeInput">担当者</label><select id="taskAssigneeInput"></select></div>
+      <div class="field"><label for="taskStatusInput">状態</label><select id="taskStatusInput"><option value="todo">未着手</option><option value="doing">進行中</option><option value="done">完了</option></select></div>
+      <div class="dialog-actions"><button class="btn" id="cancelDialogBtn" type="button">キャンセル</button><button class="btn primary" id="saveTaskBtn" type="button">保存</button></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const STORAGE_KEY = "team-kanban-board-v1";
+      const defaultState = {
+        title: "🌈 タスクボード",
+        members: ["河本"],
+        tasks: [
+        ]
+      };
+
+      let state = loadState();
+      let editingTaskId = null;
+      let draggedTaskId = null;
+
+      const boardTitle = document.getElementById("boardTitle");
+      const memberRow = document.getElementById("memberRow");
+      const memberNameInput = document.getElementById("memberNameInput");
+      const addMemberBtn = document.getElementById("addMemberBtn");
+      const taskDialog = document.getElementById("taskDialog");
+      const dialogTitle = document.getElementById("dialogTitle");
+      const taskTitleInput = document.getElementById("taskTitleInput");
+      const taskNoteInput = document.getElementById("taskNoteInput");
+      const taskAssigneeInput = document.getElementById("taskAssigneeInput");
+      const taskStatusInput = document.getElementById("taskStatusInput");
+      const toast = document.getElementById("toast");
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          return saved ? JSON.parse(saved) : structuredClone(defaultState);
+        } catch {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function colorForName(name) {
+        let hash = 0;
+        for (const ch of name) hash = ch.charCodeAt(0) + ((hash << 5) - hash);
+        const hue = Math.abs(hash) % 360;
+        return `hsl(${hue} 58% 46%)`;
+      }
+
+      function initialOf(name) {
+        return name ? [...name][0].toUpperCase() : "未";
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function renderMembers() {
+        memberRow.querySelectorAll(".member-chip").forEach(el => el.remove());
+
+        state.members.forEach(name => {
+          const chip = document.createElement("span");
+          chip.className = "member-chip";
+          chip.innerHTML = `
+            <span class="avatar" style="background:${colorForName(name)}">${escapeHtml(initialOf(name))}</span>
+            <span>${escapeHtml(name)}</span>
+            <button class="remove-member" type="button" aria-label="${escapeHtml(name)}を削除">×</button>
+          `;
+          chip.querySelector("button").addEventListener("click", () => removeMember(name));
+          memberRow.insertBefore(chip, memberRow.querySelector(".member-add"));
+        });
+
+        updateAssigneeOptions();
+      }
+
+      function updateAssigneeOptions(selected = "") {
+        taskAssigneeInput.innerHTML = `<option value="">未割当</option>` +
+          state.members.map(name =>
+            `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+          ).join("");
+        taskAssigneeInput.value = state.members.includes(selected) ? selected : "";
+      }
+
+      function renderTasks() {
+        document.querySelectorAll("[data-list]").forEach(list => list.innerHTML = "");
+
+        for (const status of ["todo", "doing", "done"]) {
+          const tasks = state.tasks.filter(t => t.status === status);
+          const list = document.querySelector(`[data-list="${status}"]`);
+          document.querySelector(`[data-count="${status}"]`).textContent = tasks.length;
+
+          if (tasks.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "ここにカードをドロップ";
+            list.appendChild(empty);
+          }
+
+          tasks.forEach(task => list.appendChild(createTaskElement(task)));
+        }
+      }
+
+      function createTaskElement(task) {
+        const el = document.createElement("article");
+        el.className = "task";
+        el.draggable = true;
+        el.dataset.id = task.id;
+        el.dataset.status = task.status;
+
+        const assigneeHtml = task.assignee
+          ? `<span class="avatar" style="background:${colorForName(task.assignee)}">${escapeHtml(initialOf(task.assignee))}</span>
+             <span class="assignee-name">${escapeHtml(task.assignee)}</span>`
+          : `<span class="avatar" style="background:#94a3b8">未</span><span class="assignee-name">未割当</span>`;
+
+        el.innerHTML = `
+          <h3 class="task-title">${escapeHtml(task.title)}</h3>
+          ${task.note ? `<p class="task-note">${escapeHtml(task.note)}</p>` : ""}
+          <div class="task-footer">
+            <div class="assignee">${assigneeHtml}</div>
+            <div class="task-actions">
+              <button class="icon-btn edit" type="button">編集</button>
+              <button class="icon-btn delete" type="button">削除</button>
+            </div>
+          </div>
+        `;
+
+        el.addEventListener("dragstart", () => {
+          draggedTaskId = task.id;
+          el.classList.add("dragging");
+        });
+        el.addEventListener("dragend", () => {
+          draggedTaskId = null;
+          el.classList.remove("dragging");
+          document.querySelectorAll(".column").forEach(c => c.classList.remove("drag-over"));
+        });
+        el.addEventListener("dblclick", () => openTaskDialog(task.id));
+        el.querySelector(".edit").addEventListener("click", () => openTaskDialog(task.id));
+        el.querySelector(".delete").addEventListener("click", () => deleteTask(task.id));
+
+        return el;
+      }
+
+      function render() {
+        boardTitle.textContent = state.title;
+        renderMembers();
+        renderTasks();
+        updateDashboardCounts();
+        saveState();
+      }
+
+      function updateDashboardCounts() {
+        const todo = state.tasks.filter(t => t.status === "todo").length;
+        const doing = state.tasks.filter(t => t.status === "doing").length;
+        const done = state.tasks.filter(t => t.status === "done").length;
+        document.getElementById("statTodo").textContent = todo;
+        document.getElementById("statDoing").textContent = doing;
+        document.getElementById("statDone").textContent = done;
+      }
+
+      function addMember() {
+        const name = memberNameInput.value.trim();
+        if (!name) return;
+        if (state.members.includes(name)) {
+          showToast("同じ名前のメンバーがいます");
+          return;
+        }
+        state.members.push(name);
+        memberNameInput.value = "";
+        render();
+        showToast(`${name}さんを追加しました`);
+      }
+
+      function removeMember(name) {
+        if (!confirm(`${name}さんをメンバーから削除しますか？\n既存タスクの担当は未割当に戻ります。`)) return;
+        state.members = state.members.filter(m => m !== name);
+        state.tasks = state.tasks.map(t => t.assignee === name ? { ...t, assignee: "" } : t);
+        render();
+      }
+
+      function openTaskDialog(taskId = null) {
+        editingTaskId = taskId;
+        const task = state.tasks.find(t => t.id === taskId);
+        dialogTitle.textContent = task ? "タスク編集" : "タスク追加";
+        taskTitleInput.value = task?.title ?? "";
+        taskNoteInput.value = task?.note ?? "";
+        updateAssigneeOptions(task?.assignee ?? "");
+        taskStatusInput.value = task?.status ?? "todo";
+        taskDialog.showModal();
+        setTimeout(() => taskTitleInput.focus(), 0);
+      }
+
+      function closeTaskDialog() {
+        taskDialog.close();
+        editingTaskId = null;
+      }
+
+      function saveTask() {
+        const title = taskTitleInput.value.trim();
+        if (!title) {
+          taskTitleInput.focus();
+          showToast("タスク名を入力してください");
+          return;
+        }
+
+        const data = {
+          title,
+          note: taskNoteInput.value.trim(),
+          assignee: taskAssigneeInput.value,
+          status: taskStatusInput.value
+        };
+
+        if (editingTaskId) {
+          state.tasks = state.tasks.map(t => t.id === editingTaskId ? { ...t, ...data } : t);
+        } else {
+          state.tasks.push({ id: crypto.randomUUID(), ...data });
+        }
+
+        closeTaskDialog();
+        render();
+        showToast(editingTaskId ? "タスクを更新しました" : "タスクを追加しました");
+      }
+
+      function deleteTask(taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task || !confirm(`「${task.title}」を削除しますか？`)) return;
+        state.tasks = state.tasks.filter(t => t.id !== taskId);
+        render();
+      }
+
+      function exportJson() {
+        const data = JSON.stringify(state, null, 2);
+        const blob = new Blob([data], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `kanban-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function importJson(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (!Array.isArray(imported.members) || !Array.isArray(imported.tasks)) {
+              throw new Error("形式不正");
+            }
+            state = {
+              title: imported.title || "チーム看板ボード",
+              members: imported.members,
+              tasks: imported.tasks.map(t => ({
+                id: t.id || crypto.randomUUID(),
+                title: String(t.title || "名称未設定"),
+                note: String(t.note || ""),
+                assignee: String(t.assignee || ""),
+                status: ["todo","doing","done"].includes(t.status) ? t.status : "todo"
+              }))
+            };
+            render();
+            showToast("ボードを読み込みました");
+          } catch {
+            alert("JSONファイルを読み込めませんでした。");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      document.querySelectorAll(".column").forEach(column => {
+        column.addEventListener("dragover", event => {
+          event.preventDefault();
+          column.classList.add("drag-over");
+        });
+        column.addEventListener("dragleave", event => {
+          if (!column.contains(event.relatedTarget)) column.classList.remove("drag-over");
+        });
+        column.addEventListener("drop", event => {
+          event.preventDefault();
+          column.classList.remove("drag-over");
+          if (!draggedTaskId) return;
+          const task = state.tasks.find(t => t.id === draggedTaskId);
+          if (!task) return;
+          task.status = column.dataset.status;
+          render();
+        });
+      });
+
+      boardTitle.addEventListener("blur", () => {
+        state.title = boardTitle.textContent.trim() || "チーム看板ボード";
+        saveState();
+      });
+
+      boardTitle.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          boardTitle.blur();
+        }
+      });
+
+      addMemberBtn.addEventListener("click", addMember);
+      memberNameInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") addMember();
+      });
+
+      document.getElementById("addTaskBtn").addEventListener("click", () => openTaskDialog());
+      document.getElementById("cancelDialogBtn").addEventListener("click", closeTaskDialog);
+      document.getElementById("saveTaskBtn").addEventListener("click", saveTask);
+      taskTitleInput.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") saveTask();
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", exportJson);
+      document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+      document.getElementById("importFile").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (file) importJson(file);
+        e.target.value = "";
+      });
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        if (!confirm("ボードを初期状態に戻しますか？\n現在の内容は削除されます。")) return;
+        state = structuredClone(defaultState);
+        render();
+        showToast("リセットしました");
+      });
+
+      taskDialog.addEventListener("click", e => {
+        const rect = taskDialog.getBoundingClientRect();
+        const outside = e.clientX < rect.left || e.clientX > rect.right ||
+                        e.clientY < rect.top || e.clientY > rect.bottom;
+        if (outside) closeTaskDialog();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
